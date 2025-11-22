@@ -3,7 +3,7 @@ package compiler
 import "core:fmt"
 import "core:strconv"
 
-parse :: proc(content: string, file_path: string) -> ^Ast_File {
+parse :: proc(content: string, file_path: string) -> ^Ast_Node {
 	tokenizer := create_tokenizer(content, file_path)
 
 	parser: Parser
@@ -13,8 +13,8 @@ parse :: proc(content: string, file_path: string) -> ^Ast_File {
 	return parse_file(&parser)
 }
 
-parse_file :: proc(p: ^Parser) -> ^Ast_File{
-	procedures: [dynamic]^Ast_Procedure
+parse_file :: proc(p: ^Parser) -> ^Ast_Node{
+	procedures: [dynamic]^Ast_Node
 
 	for {
 		if p.lookahead.kind == .EOF {
@@ -24,26 +24,26 @@ parse_file :: proc(p: ^Parser) -> ^Ast_File{
 		append(&procedures, parse_proc(p))
 	}
 
-	n, _ := new(Ast_File)
+	n, _ := new(Ast_Node)
 	n.procedures = procedures[:]
 
 	return n
 }
 
-parse_proc :: proc(p: ^Parser) -> ^Ast_Procedure{
-	ast_procedure, n := new(Ast_Procedure)
+parse_proc :: proc(p: ^Parser) -> ^Ast_Node{
+	ast_procedure, n := new(Ast_Node)
 
 	ast_procedure.type_identifier = parser_eat(p, .Identifier)
 	ast_procedure.name = parser_eat(p, .Identifier)
 
 	parser_eat(p, .Open_Parenthesis)
 
-	parameters : [dynamic]^Ast_Parameter
+	parameters : [dynamic]^Ast_Node
 
 	//parameters
 	if p.lookahead.kind != .Close_Parenthesis {
 		for {
-			parameter, _ := new(Ast_Parameter) 
+			parameter, _ := new(Ast_Node) 
 
 			parameter.type_identifier = parser_eat(p, .Identifier)
 			parameter.name = parser_eat(p, .Identifier)
@@ -69,10 +69,10 @@ parse_proc :: proc(p: ^Parser) -> ^Ast_Procedure{
 	return ast_procedure
 }
 
-parse_return_statement :: proc(p: ^Parser) -> ^Ast_Return_Statement {
+parse_return_statement :: proc(p: ^Parser) -> ^Ast_Node {
 	parser_eat(p, .Return)
 
-	n, _ := new(Ast_Return_Statement)
+	n, _ := new(Ast_Node)
 
 	if p.lookahead.kind != .Semicolon {
 		n.expression = parse_expression(p)
@@ -83,7 +83,7 @@ parse_return_statement :: proc(p: ^Parser) -> ^Ast_Return_Statement {
 	return n
 }
 
-parse_statement :: proc(p: ^Parser) -> Ast_Statement {
+parse_statement :: proc(p: ^Parser) -> ^Ast_Node {
 
 	#partial switch p.lookahead.kind {
 		case .If:
@@ -105,7 +105,7 @@ parse_statement :: proc(p: ^Parser) -> Ast_Statement {
 		right := parse_expression(p)
 		parser_eat(p, .Semicolon)
 
-		n, _ := new(Ast_Assignement_Statement)
+		n, _ := new(Ast_Node)
 		n.left = expr
 		n.right = right
 		return n
@@ -114,28 +114,28 @@ parse_statement :: proc(p: ^Parser) -> Ast_Statement {
 		parser_eat(p, .Increment)
 		parser_eat(p, .Semicolon)
 
-		n, _ := new(Ast_Increment_Statement)
-		n.identifier = expr.(^Ast_Identifier_Expression)
+		n, _ := new(Ast_Node)
+		n.identifier = expr
 		return n
 	}
 	if p.lookahead.kind == .Decrement {
 		parser_eat(p, .Decrement)
 		parser_eat(p, .Semicolon)
 
-		n, _ := new(Ast_Decrement_Statement)
-		n.identifier = expr.(^Ast_Identifier_Expression)
+		n, _ := new(Ast_Node)
+		n.identifier = expr
 		return n
 	}
 
 	parser_eat(p, .Semicolon)
 
-	n, _ := new(Ast_Expression_Statement)
+	n, _ := new(Ast_Node)
 	n.expression = expr
 
 	return n
 }
 
-parse_for_statement :: proc(p: ^Parser) -> ^Ast_For_Statement {
+parse_for_statement :: proc(p: ^Parser) -> ^Ast_Node {
 	parser_eat(p, .For)
 	parser_eat(p, .Open_Parenthesis)
 	condition := parse_expression(p)
@@ -143,17 +143,17 @@ parse_for_statement :: proc(p: ^Parser) -> ^Ast_For_Statement {
 
 	body := parse_statement(p)
 
-	statement := new(Ast_For_Statement)
+	statement := new(Ast_Node)
 	statement.condition = condition
 	statement.body = body
 
 	return statement
 }
 
-parse_procedure_invocation_expression :: proc(p: ^Parser, identifier: ^Ast_Identifier_Expression) -> ^Ast_Procedure_Invocation_Expression {
+parse_procedure_invocation_expression :: proc(p: ^Parser, identifier: ^Ast_Node) -> ^Ast_Node {
 	parser_eat(p, .Open_Parenthesis)
 
-	parameters: [dynamic]Ast_Expression
+	parameters: [dynamic]^Ast_Node
 
 	if p.lookahead.kind != .Close_Parenthesis {
 		for {
@@ -169,14 +169,14 @@ parse_procedure_invocation_expression :: proc(p: ^Parser, identifier: ^Ast_Ident
 
 	parser_eat(p, .Close_Parenthesis)
 
-	statement := new(Ast_Procedure_Invocation_Expression)
+	statement := new(Ast_Node)
 	statement.parameters = parameters[:]
 	statement.identifier = identifier
 
 	return statement
 }
 
-parse_declaration_statement :: proc(p: ^Parser) -> ^Ast_Declaration_Statement {
+parse_declaration_statement :: proc(p: ^Parser) -> ^Ast_Node {
 	parser_eat(p, .Var)
 
 	identifier := parse_identifier(p)
@@ -187,14 +187,14 @@ parse_declaration_statement :: proc(p: ^Parser) -> ^Ast_Declaration_Statement {
 
 	parser_eat(p, .Semicolon)
 
-	statement := new(Ast_Declaration_Statement)
+	statement := new(Ast_Node)
 	statement.identifier = identifier
 	statement.expression = expression
 
 	return statement
 }
 
-parse_if_statement :: proc(p: ^Parser) -> ^Ast_If_Statement {
+parse_if_statement :: proc(p: ^Parser) -> ^Ast_Node {
 	parser_eat(p, .If)
 	parser_eat(p, .Open_Parenthesis)
 	condition := parse_expression(p)
@@ -202,7 +202,7 @@ parse_if_statement :: proc(p: ^Parser) -> ^Ast_If_Statement {
 
 	body := parse_statement(p)
 
-	statement := new(Ast_If_Statement)
+	statement := new(Ast_Node)
 	statement.condition = condition
 	statement.body = body
 
@@ -218,10 +218,10 @@ parse_if_statement :: proc(p: ^Parser) -> ^Ast_If_Statement {
 	return statement
 }
 
-parse_block_statement :: proc(p: ^Parser) -> ^Ast_Block_Statement {
+parse_block_statement :: proc(p: ^Parser) -> ^Ast_Node {
 	parser_eat(p, .Open_Brace)
 
-	statements: [dynamic]Ast_Statement
+	statements: [dynamic]^Ast_Node
 
 	for {
 		if p.lookahead.kind == .Close_Brace {
@@ -233,17 +233,17 @@ parse_block_statement :: proc(p: ^Parser) -> ^Ast_Block_Statement {
 
 	parser_eat(p, .Close_Brace)
 
-	statement := new(Ast_Block_Statement)
+	statement := new(Ast_Node)
 	statement.statements = statements[:]
 
 	return statement
 }
 
-parse_expression :: proc(p: ^Parser) -> Ast_Expression {
+parse_expression :: proc(p: ^Parser) -> ^Ast_Node {
 	return parse_binary_expression(p, -999)
 }
 
-parse_binary_expression :: proc(p: ^Parser, prev_prec: int) -> Ast_Expression {
+parse_binary_expression :: proc(p: ^Parser, prev_prec: int) -> ^Ast_Node {
 	expression := parse_unary_expression(p)
 
 	for {
@@ -262,7 +262,7 @@ parse_binary_expression :: proc(p: ^Parser, prev_prec: int) -> Ast_Expression {
 
 		right := parse_binary_expression(p, prec)
 
-		n, _ := new(Ast_Binary_Expression)
+		n, _ := new(Ast_Node)
 		n.left = expression
 		n.operator = op
 		n.right = right
@@ -274,16 +274,16 @@ parse_binary_expression :: proc(p: ^Parser, prev_prec: int) -> Ast_Expression {
 	return expression
 }
 
-parse_identifier :: proc(p: ^Parser) -> ^Ast_Identifier_Expression {
-	n, _ := new(Ast_Identifier_Expression)
-	n.identifier = parser_eat(p, .Identifier).text
+parse_identifier :: proc(p: ^Parser) -> ^Ast_Node {
+	n, _ := new(Ast_Node)
+	n.stringIdentifier = parser_eat(p, .Identifier).text
 	return n
 }
 
-parse_unary_expression :: proc(p: ^Parser) -> Ast_Expression {
+parse_unary_expression :: proc(p: ^Parser) -> ^Ast_Node {
 	#partial switch p.lookahead.kind {
 		case .Number:
-			n, _ := new(Ast_Number_Expression)
+			n, _ := new(Ast_Node)
 			i, _ := strconv.parse_int(parser_eat(p, .Number).text)
 			n.value = i32(i)
 			return n
@@ -299,7 +299,7 @@ parse_unary_expression :: proc(p: ^Parser) -> Ast_Expression {
 
 			parser_eat(p, .Open_Parenthesis)
 
-			n, _ := new(Ast_Parenthesis_Expression)
+			n, _ := new(Ast_Node)
 			n.expression = parse_expression(p) 
 
 			parser_eat(p, .Close_Parenthesis)

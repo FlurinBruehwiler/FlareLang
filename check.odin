@@ -1,13 +1,13 @@
 package compiler
 
 Symbol_Procedure :: struct {
-	ast_proc: ^Ast_Procedure,
+	ast_proc: ^Ast_Node,
 	parameter: []Symbol_Parameter,
 	return_type: ^Symbol_Type
 }
 
 Symbol_Parameter :: struct {
-	ast_parameter: ^Ast_Parameter,
+	ast_parameter: ^Ast_Node,
 	type: ^Symbol_Type
 }
 
@@ -22,7 +22,7 @@ Symbol_Package :: struct {
 }
 
 //typechecking
-check :: proc(file: ^Ast_File) -> []string {
+check :: proc(file: ^Ast_Node) -> []string {
 
 	pkg := new(Symbol_Package)
 	pkg.procedures = make([]Symbol_Procedure, len(file.procedures))
@@ -52,7 +52,7 @@ get_type_symbol :: proc(identifier: string, pkg: ^Symbol_Package) -> ^Symbol_Typ
 	return nil
 }
 
-check_procedure :: proc(procedure: ^Ast_Procedure, pkg: ^Symbol_Package) -> Symbol_Procedure{
+check_procedure :: proc(procedure: ^Ast_Node, pkg: ^Symbol_Package) -> Symbol_Procedure{
 	
 	symbol_procedure := Symbol_Procedure{}
 

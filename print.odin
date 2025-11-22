@@ -4,7 +4,7 @@ import "core:fmt"
 import "core:strings"
 
 
-print :: proc(node: Ast_Node){
+print :: proc(node: ^Ast_Node){
 	visitor := Visitor {
 		visit = print_visit
 	}
