@@ -284,7 +284,8 @@ parse_unary_expression :: proc(p: ^Parser) -> Ast_Expression {
 	#partial switch p.lookahead.kind {
 		case .Number:
 			n, _ := new(Ast_Number_Expression)
-			n.value = i32(strconv.atoi(parser_eat(p, .Number).text))
+			i, _ := strconv.parse_int(parser_eat(p, .Number).text)
+			n.value = i32(i)
 			return n
 		case .Identifier:
 			identifier := parse_identifier(p)

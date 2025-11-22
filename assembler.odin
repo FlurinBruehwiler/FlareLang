@@ -180,12 +180,12 @@ assemble :: proc(code: string) -> []u8 {
 }
 
 add_i32_from_string :: proc(output: ^[dynamic]u8, str: string) {
-	p1: int = strconv.atoi(strings.trim_space(str))
+	p1, _ := strconv.parse_int(strings.trim_space(str))
 	append(output, ..mem.any_to_bytes(i32(p1)))
 }
 
 add_i16_from_string :: proc(output: ^[dynamic]u8, str: string) {
-	p1: int = strconv.atoi(strings.trim_space(str))
+	p1, _ := strconv.parse_int(strings.trim_space(str))
 	append(output, ..mem.any_to_bytes(i16(p1)))
 }
 

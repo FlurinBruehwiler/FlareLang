@@ -2,9 +2,12 @@
 void Main(){
 	var x = 0;
 
-	for (x < 100_000_000) {
+	for (x < 10) {
 		x++;
+		Test(x);
 	}
+}
 
-	Print(x);
+void Test(int a){
+	Print(a); 
 }

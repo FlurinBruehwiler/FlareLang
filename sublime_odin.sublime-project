@@ -6,13 +6,13 @@
 		},
 		{
 			"path": "C:\\Programming\\Github\\Odin\\core"
-		},
+		}
 	],
 	"build_systems":
 	[
 		{
 			"name": "sublime_odin_template",
-			"cmd": "odin run ./compiler",
+			"cmd": "odin build .",
 			"file_regex": "^(.+)\\(([0-9]+):([0-9]+)\\) (.+)$",
 		}
 	],
